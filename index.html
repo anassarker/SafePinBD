@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SafePin BD · সেফপিন · বাংলাদেশের নিরাপত্তা মানচিত্র</title>
+<meta name="description" content="SafePin BD: বাংলাদেশে চুরি, দুর্ঘটনা, হয়রানি ও সন্দেহজনক ঘটনার অবস্থান মানচিত্রে পিন করে সবাইকে সতর্ক করুন। Report theft, accidents, harassment and suspicious activity on a public safety map of Bangladesh.">
+<meta property="og:title" content="SafePin BD · সেফপিন">
+<meta property="og:description" content="বাংলাদেশের জননিরাপত্তা মানচিত্র: ঘটনার জায়গা পিন করুন, এলাকার ঝুঁকি জানুন, সতর্ক থাকুন।">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://safepinbd.pages.dev/">
+<link rel="canonical" href="https://safepinbd.pages.dev/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-pin" aria-hidden="true">📍</div>
+    <div>
+      <div class="brand-name">SafePin <span>BD</span></div>
+      <div class="brand-sub" data-i18n="tagline">বাংলাদেশের নিরাপত্তা মানচিত্র</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <a class="emergency" href="tel:999">🚨 <span data-i18n="emergency">জরুরি: ৯৯৯</span></a>
+    <button id="langToggle" class="lang-btn" type="button">EN</button>
+    <button id="reportBtnTop" class="report-btn" type="button">＋ <span data-i18n="report">রিপোর্ট করুন</span></button>
+  </div>
+</header>
+
+<div id="demoBanner" class="demo-banner" hidden>
+  <span data-i18n="demoText">ডেমো মোড: নমুনা পিন দেখানো হচ্ছে। ডাটাবেস যুক্ত না হওয়া পর্যন্ত রিপোর্ট শুধু এই ডিভাইসেই সেভ হবে।</span>
+</div>
+
+<main class="layout">
+  <aside class="panel" id="panel">
+    <div class="panel-head">
+      <h1 data-i18n="panelTitle">আপনার এলাকায় কী ঘটেছে?</h1>
+      <p data-i18n="panelSub">মানচিত্রে পিন দেখে সতর্ক থাকুন। নিজে কিছু দেখলে জায়গাটি পিন করে অন্যদের জানান।</p>
+      <div class="stats">
+        <div class="stat"><strong id="statTotal">0</strong><span data-i18n="statReports">রিপোর্ট</span></div>
+        <div class="stat"><strong id="statToday">0</strong><span data-i18n="statToday">আজ</span></div>
+        <div class="stat"><strong id="statConfirmed">0</strong><span data-i18n="statConfirmed">নিশ্চিত</span></div>
+        <div class="stat"><strong id="statHotspot">0</strong><span data-i18n="statHotspot">ঝুঁকিপূর্ণ এলাকা</span></div>
+      </div>
+    </div>
+
+    <div class="alert-box" id="alertBox">
+      <div class="alert-head">
+        <div>
+          <h2>🔔 <span data-i18n="alertTitle">এলাকা অ্যালার্ট</span></h2>
+          <p data-i18n="alertSub">চালু রাখলে ঝুঁকিপূর্ণ পিনের কাছে গেলে ফোনে নোটিফিকেশন ও ভাইব্রেশন পাবেন।</p>
+        </div>
+        <button id="alertToggle" class="switch" type="button" aria-pressed="false"><span></span></button>
+      </div>
+      <div class="alert-controls">
+        <label for="alertRadius" data-i18n="alertRadius">কত দূর থেকে সতর্ক করবে?</label>
+        <select id="alertRadius">
+          <option value="300">300 m</option>
+          <option value="500" selected>500 m</option>
+          <option value="1000">1 km</option>
+          <option value="2000">2 km</option>
+        </select>
+      </div>
+      <p id="alertStatus" class="alert-status" data-i18n="alertOff">অ্যালার্ট বন্ধ আছে। আপনার অবস্থান সার্ভারে পাঠানো হয় না, ফোনেই থাকে।</p>
+    </div>
+
+    <div class="filters">
+      <input id="searchInput" type="search" data-i18n-ph="searchPh" placeholder="এলাকা বা ঘটনা খুঁজুন…">
+      <div class="chip-row" id="categoryChips"></div>
+      <div class="chip-row small" id="timeChips">
+        <button class="chip active" data-days="0" data-i18n="timeAll">সব সময়</button>
+        <button class="chip" data-days="1" data-i18n="timeToday">আজ</button>
+        <button class="chip" data-days="7" data-i18n="time7">৭ দিন</button>
+        <button class="chip" data-days="30" data-i18n="time30">৩০ দিন</button>
+      </div>
+    </div>
+
+    <div class="list-head">
+      <h2 data-i18n="recent">সাম্প্রতিক রিপোর্ট</h2>
+      <button id="nearBtn" class="ghost-btn" type="button">◎ <span data-i18n="nearMe">আমার কাছে</span></button>
+    </div>
+    <div id="reportList" class="report-list"></div>
+
+    <div class="rules-box">
+      <h3 data-i18n="rulesTitle">রিপোর্টের নিয়ম</h3>
+      <ul>
+        <li data-i18n="rule1">শুধু নিজে দেখা বা নিশ্চিত জানা ঘটনা লিখুন।</li>
+        <li data-i18n="rule2">কারও নাম, ছবি, ফোন নম্বর বা বাড়ির ঠিকানা দেবেন না।</li>
+        <li data-i18n="rule3">রিপোর্ট সতর্কতার জন্য, অভিযোগ প্রমাণের জন্য নয়।</li>
+        <li data-i18n="rule4">বিপদে থাকলে আগে ৯৯৯ নম্বরে কল করুন।</li>
+      </ul>
+    </div>
+    <footer class="panel-foot">SafePin BD · <span data-i18n="footNote">জনসচেতনতার জন্য তৈরি</span></footer>
+  </aside>
+
+  <section class="map-wrap">
+    <div id="map"></div>
+    <div id="pickHint" class="pick-hint" hidden>
+      <span data-i18n="pickHint">ঘটনার জায়গায় মানচিত্রে ট্যাপ করুন</span>
+      <button id="pickCancel" type="button" data-i18n="cancel">বাতিল</button>
+    </div>
+    <div id="dangerBanner" class="danger-banner" hidden></div>
+    <button id="locateBtn" class="map-fab locate" type="button" title="My location">◎</button>
+    <button id="reportBtnFab" class="map-fab report-fab" type="button">＋ <span data-i18n="report">রিপোর্ট করুন</span></button>
+    <button id="panelToggle" class="panel-toggle" type="button">☰ <span data-i18n="list">তালিকা</span></button>
+  </section>
+</main>
+
+<!-- Report form modal -->
+<div id="reportModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2 data-i18n="formTitle">ঘটনা রিপোর্ট করুন</h2>
+      <button id="modalClose" class="icon-btn" type="button" aria-label="Close">✕</button>
+    </div>
+    <form id="reportForm">
+      <div class="picked-location">
+        <span>📍</span>
+        <div>
+          <strong id="pickedCoords">-</strong>
+          <small data-i18n="pickedNote">পিনের অবস্থান। প্রয়োজনে মানচিত্রে আবার ট্যাপ করে বদলান।</small>
+        </div>
+        <button id="useMyLocation" class="ghost-btn" type="button" data-i18n="useMine">আমার অবস্থান</button>
+      </div>
+
+      <label data-i18n="fCategory">ঘটনার ধরন</label>
+      <div id="formCategories" class="form-categories"></div>
+
+      <label for="fTitle" data-i18n="fTitle">শিরোনাম</label>
+      <input id="fTitle" type="text" maxlength="90" required data-i18n-ph="fTitlePh" placeholder="যেমন: বাসস্ট্যান্ডে মোবাইল ছিনতাই">
+
+      <label for="fArea" data-i18n="fArea">এলাকার নাম</label>
+      <input id="fArea" type="text" maxlength="80" required data-i18n-ph="fAreaPh" placeholder="যেমন: মিরপুর ১০, ঢাকা">
+
+      <label for="fDesc" data-i18n="fDesc">কী ঘটেছিল?</label>
+      <textarea id="fDesc" rows="4" maxlength="800" required data-i18n-ph="fDescPh" placeholder="সময়, পরিস্থিতি ও সতর্কতার তথ্য লিখুন। কারও নাম বা ফোন নম্বর লিখবেন না।"></textarea>
+
+      <div class="form-row">
+        <div>
+          <label for="fWhen" data-i18n="fWhen">কখন ঘটেছে?</label>
+          <input id="fWhen" type="datetime-local" required>
+        </div>
+        <div>
+          <label for="fSeverity" data-i18n="fSeverity">ঝুঁকির মাত্রা</label>
+          <select id="fSeverity">
+            <option value="low" data-i18n="sevLow">কম</option>
+            <option value="medium" selected data-i18n="sevMed">মাঝারি</option>
+            <option value="high" data-i18n="sevHigh">বেশি</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="check-line">
+        <input id="fAgree" type="checkbox" required>
+        <span data-i18n="fAgree">আমি নিশ্চিত করছি, এটি আমার জানা সত্য ঘটনা এবং এতে কারও নাম, ফোন নম্বর বা বাড়ির ঠিকানা নেই।</span>
+      </label>
+
+      <p id="formError" class="form-error" hidden></p>
+      <button class="submit-btn" type="submit" data-i18n="fSubmit">পিন প্রকাশ করুন</button>
+      <p class="form-note" data-i18n="fNote">রিপোর্টটি প্রথমে "অযাচাইকৃত" হিসেবে দেখাবে। অন্যরা নিশ্চিত করলে এটি বিশ্বাসযোগ্য হিসেবে চিহ্নিত হবে।</p>
+    </form>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
